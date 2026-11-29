@@ -100,16 +100,16 @@ pinned in `requirements.txt`).
 - **Area card**: coffee shops counted against what local demand usually supports, a confidence note,
   and the top factors behind the estimate.
 - **Shortlist** of areas, **routes** to a selected area, and optional **Locate me**.
-- **Rent preview** with one illustrative space (not real rental data).
+- **Rent preview** with two illustrative spaces (not real rental data).
 - **About** panel that explains the method, data sources and limits.
 - **Reproducible data pipeline**: demand model, label rule, SHAP explanations and schema-checked
   export (see `docs/model_report.md`).
 
 **Simulated or synthetic parts, clearly identified:**
 
-- The **rental space** shown by the RENT button is one made-up sample in an Opportunity area
-  (`web/utils/rentSample.ts`). It is not a real listing, address or price; the app marks it
-  "Illustration". It does not affect any label or model number.
+- The **rental spaces** shown by the RENT button are two made-up samples in one Opportunity area
+  (`web/utils/rentSample.ts`). They are not real listings, addresses or prices; the app marks them
+  "Illustration". They do not affect any label or model number.
 - `docs/sim_labels.py` uses synthetic hexagons to compare label rules. Its numbers are not Bandung data.
 - `pipeline/tools/make_sample_data.py` makes synthetic sample data for front-end work. The deployed map
   uses the real pipeline output (`meta.json` has `is_sample: false`); if sample data is ever loaded,

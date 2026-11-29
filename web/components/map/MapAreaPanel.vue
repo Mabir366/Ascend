@@ -720,24 +720,26 @@ const biggestPushText = computed(() => {
         </span>
 
         <template v-if="feature.properties.h3 === RENT_SAMPLE.h3">
-          <div class="flex items-baseline justify-between gap-2">
-            <p class="font-sans text-[13px] font-semibold text-ink-primary leading-snug">
-              {{ settings.t('Shophouse space', 'Ruko disewakan') }}
-            </p>
-            <span class="font-sans text-[11px] text-[#94A3B8] shrink-0">
-              {{ settings.t('Illustration', 'Ilustrasi') }}
-            </span>
+          <div v-for="space in RENT_SAMPLE.spaces" :key="space.id" class="space-y-2">
+            <div class="flex items-baseline justify-between gap-2">
+              <p class="font-sans text-[13px] font-semibold text-ink-primary leading-snug">
+                {{ settings.t(space.title[0], space.title[1]) }}
+              </p>
+              <span class="font-sans text-[11px] text-[#94A3B8] shrink-0">
+                {{ settings.t('Illustration', 'Ilustrasi') }}
+              </span>
+            </div>
+            <dl class="grid grid-cols-2 gap-2">
+              <div class="rent-stat rounded-lg bg-[#0A0E14]/90 border border-white/10 px-3 py-2">
+                <dt class="font-sans text-[11px] text-[#94A3B8]">{{ settings.t('Monthly rent', 'Sewa bulanan') }}</dt>
+                <dd class="font-sans text-[13px] font-bold text-ink-primary">Rp{{ space.monthlyRentIdr.toLocaleString('id-ID') }}</dd>
+              </div>
+              <div class="rent-stat rounded-lg bg-[#0A0E14]/90 border border-white/10 px-3 py-2">
+                <dt class="font-sans text-[11px] text-[#94A3B8]">{{ settings.t('Space size', 'Luas ruangan') }}</dt>
+                <dd class="font-sans text-[13px] font-bold text-ink-primary">{{ space.sizeM2 }} m²</dd>
+              </div>
+            </dl>
           </div>
-          <dl class="grid grid-cols-2 gap-2">
-            <div class="rounded-lg bg-[#0A0E14]/90 border border-white/10 px-3 py-2">
-              <dt class="font-sans text-[11px] text-[#94A3B8]">{{ settings.t('Monthly rent', 'Sewa bulanan') }}</dt>
-              <dd class="font-sans text-[13px] font-bold text-ink-primary">Rp{{ RENT_SAMPLE.monthlyRentIdr.toLocaleString('id-ID') }}</dd>
-            </div>
-            <div class="rounded-lg bg-[#0A0E14]/90 border border-white/10 px-3 py-2">
-              <dt class="font-sans text-[11px] text-[#94A3B8]">{{ settings.t('Space size', 'Luas ruangan') }}</dt>
-              <dd class="font-sans text-[13px] font-bold text-ink-primary">{{ RENT_SAMPLE.sizeM2 }} m²</dd>
-            </div>
-          </dl>
         </template>
         <template v-else>
           <p class="font-sans text-[12.5px] text-[#CBD5E1] leading-snug">

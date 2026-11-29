@@ -55,7 +55,7 @@ import {
   type RouteResult,
   type TravelMode,
 } from '~/utils/mapRouting'
-import { RENT_SAMPLE } from '~/utils/rentSample'
+import { RENT_SAMPLE, type RentSpace } from '~/utils/rentSample'
 import { HOME_COPY } from '~/utils/uiCopy'
 import { useDesktopFit } from '~/composables/useDesktopFit'
 
@@ -376,7 +376,7 @@ const goodToKnowOpen = ref<boolean>(false)
 const goodToKnowAnchor = ref<HTMLElement | null>(null)
 const limitNotice = ref<boolean>(false)
 const rentVisible = ref<boolean>(false)
-let rentMarker: import('maplibre-gl').Marker | null = null
+let rentMarkers: import('maplibre-gl').Marker[] = []
 
 // Live user geolocation state (device position only; never hijacks hexagon selection)
 const userLocation = ref<UserLocationState | null>(null)
@@ -1862,63 +1862,72 @@ function resetMapView() {
   })
 }
 
-function buildRentPopupContent(): HTMLElement {
+function buildRentPopupContent(space: RentSpace): HTMLElement {
   const root = document.createElement('div')
   // Static strings and numbers from RENT_SAMPLE only; no user or network data goes in here.
   root.innerHTML = `
-    <img src="${RENT_SAMPLE.image}" alt="" class="w-full h-28 object-contain bg-[#0A0E14] border-b border-white/10">
+    <img src="${space.image}" alt="" class="rent-popup-image w-full h-28 object-contain bg-[#0A0E14] border-b border-white/10">
     <div class="p-3 space-y-2 font-sans">
       <div class="flex items-baseline justify-between gap-2">
-        <p class="text-[13px] font-semibold text-ink-primary leading-snug">${settings.t('Shophouse space', 'Ruko disewakan')}</p>
+        <p class="text-[13px] font-semibold text-ink-primary leading-snug">${settings.t(space.title[0], space.title[1])}</p>
         <span class="text-[11px] text-[#94A3B8] shrink-0">${settings.t('Illustration', 'Ilustrasi')}</span>
       </div>
-      <p class="text-[14px] font-bold text-signal-amber">Rp${RENT_SAMPLE.monthlyRentIdr.toLocaleString('id-ID')}<span class="text-[11px] font-normal text-[#94A3B8]"> / ${settings.t('month', 'bulan')}</span></p>
-      <p class="text-[12px] text-[#CBD5E1]">${RENT_SAMPLE.sizeM2} m² · Astanaanyar</p>
+      <p class="text-[14px] font-bold text-signal-amber">Rp${space.monthlyRentIdr.toLocaleString('id-ID')}<span class="text-[11px] font-normal text-[#94A3B8]"> / ${settings.t('month', 'bulan')}</span></p>
+      <p class="text-[12px] text-[#CBD5E1]">${space.sizeM2} m² · Astanaanyar</p>
     </div>`
   return root
 }
 
-async function showRentPin() {
+async function showRentPins() {
   if (!mapInstance) return
   const { Marker, Popup } = await import('maplibre-gl')
-  const popup = new Popup({ offset: 44, anchor: 'bottom', closeButton: true, maxWidth: '240px', className: 'rent-popup' })
-    .setDOMContent(buildRentPopupContent())
-  const el = document.createElement('button')
-  el.type = 'button'
-  el.setAttribute('aria-label', settings.t('Show rent details', 'Tampilkan detail sewa'))
-  el.className = 'cursor-pointer drop-shadow-lg'
-  el.innerHTML = `<svg width="34" height="44" viewBox="0 0 34 44" aria-hidden="true">
-    <path d="M17 1C8.2 1 1 8.1 1 16.9 1 28.6 17 43 17 43s16-14.4 16-26.1C33 8.1 25.8 1 17 1Z" fill="#E5940A" stroke="#fff" stroke-width="2"/>
-    <circle cx="17" cy="17" r="6" fill="#fff"/></svg>`
-  rentMarker = new Marker({ element: el, anchor: 'bottom' })
-    .setLngLat(RENT_SAMPLE.lngLat)
-    .setPopup(popup)
-    .addTo(mapInstance)
-  el.addEventListener('click', (event) => {
-    // Open the popup without also selecting the hexagon underneath.
-    event.stopPropagation()
-    rentMarker?.togglePopup()
-  })
+  removeRentPins()
+  for (const space of RENT_SAMPLE.spaces) {
+    const popup = new Popup({ offset: 44, anchor: 'bottom', closeButton: true, maxWidth: '240px', className: 'rent-popup' })
+      .setDOMContent(buildRentPopupContent(space))
+    const el = document.createElement('button')
+    el.type = 'button'
+    el.setAttribute('aria-label', `${settings.t('Show rent details', 'Tampilkan detail sewa')}: ${settings.t(space.title[0], space.title[1])}`)
+    el.className = 'rent-pin cursor-pointer drop-shadow-lg'
+    el.innerHTML = `<svg width="34" height="44" viewBox="0 0 34 44" aria-hidden="true">
+      <path d="M17 1C8.2 1 1 8.1 1 16.9 1 28.6 17 43 17 43s16-14.4 16-26.1C33 8.1 25.8 1 17 1Z" fill="#E5940A" stroke="#fff" stroke-width="2"/>
+      <circle cx="17" cy="17" r="6" fill="#fff"/></svg>`
+    const marker = new Marker({ element: el, anchor: 'bottom' })
+      .setLngLat([...space.lngLat])
+      .setPopup(popup)
+      .addTo(mapInstance)
+    el.addEventListener('click', (event) => {
+      // Open this popup only, without also selecting the hexagon underneath.
+      event.stopPropagation()
+      for (const other of rentMarkers) {
+        if (other !== marker) other.getPopup()?.remove()
+      }
+      marker.togglePopup()
+    })
+    rentMarkers.push(marker)
+  }
   rentVisible.value = true
   mapInstance.flyTo({
-    center: RENT_SAMPLE.lngLat,
-    zoom: Math.max(mapInstance.getZoom(), 15.1),
+    center: [...RENT_SAMPLE.lngLat],
+    zoom: Math.max(mapInstance.getZoom(), 15.6),
     padding: getCameraPadding(),
     duration: 720,
     essential: true,
   })
 }
 
-function removeRentPin() {
-  rentMarker?.getPopup()?.remove()
-  rentMarker?.remove()
-  rentMarker = null
+function removeRentPins() {
+  for (const marker of rentMarkers) {
+    marker.getPopup()?.remove()
+    marker.remove()
+  }
+  rentMarkers = []
   rentVisible.value = false
 }
 
 function toggleRentSample() {
-  if (rentVisible.value) removeRentPin()
-  else showRentPin()
+  if (rentVisible.value) removeRentPins()
+  else showRentPins()
 }
 
 function openShortlistTab() {
@@ -2636,7 +2645,7 @@ onBeforeUnmount(() => {
   stopRouteAnimation()
   window.removeEventListener('keydown', handleKeydown)
   window.removeEventListener('click', handleDocumentClick)
-  removeRentPin()
+  removeRentPins()
   if (locationBannerTimer) clearTimeout(locationBannerTimer)
   if (locateGuardTimer) clearTimeout(locateGuardTimer)
   mapInstance?.remove()
