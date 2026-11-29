@@ -55,6 +55,7 @@ import {
   type RouteResult,
   type TravelMode,
 } from '~/utils/mapRouting'
+import { RENT_SAMPLE } from '~/utils/rentSample'
 import { HOME_COPY } from '~/utils/uiCopy'
 import { useDesktopFit } from '~/composables/useDesktopFit'
 
@@ -374,8 +375,8 @@ const infoTab = ref<InfoModalTab>('labels')
 const goodToKnowOpen = ref<boolean>(false)
 const goodToKnowAnchor = ref<HTMLElement | null>(null)
 const limitNotice = ref<boolean>(false)
-const rentNotice = ref<boolean>(false)
-let rentNoticeTimer: ReturnType<typeof setTimeout> | null = null
+const rentVisible = ref<boolean>(false)
+let rentMarker: import('maplibre-gl').Marker | null = null
 
 // Live user geolocation state (device position only; never hijacks hexagon selection)
 const userLocation = ref<UserLocationState | null>(null)
@@ -1861,12 +1862,63 @@ function resetMapView() {
   })
 }
 
-function triggerRentNotice() {
-  rentNotice.value = true
-  if (rentNoticeTimer) clearTimeout(rentNoticeTimer)
-  rentNoticeTimer = setTimeout(() => {
-    rentNotice.value = false
-  }, 3200)
+function buildRentPopupContent(): HTMLElement {
+  const root = document.createElement('div')
+  // Static strings and numbers from RENT_SAMPLE only; no user or network data goes in here.
+  root.innerHTML = `
+    <img src="${RENT_SAMPLE.image}" alt="" class="w-full h-28 object-contain bg-[#0A0E14] border-b border-white/10">
+    <div class="p-3 space-y-2 font-sans">
+      <div class="flex items-baseline justify-between gap-2">
+        <p class="text-[13px] font-semibold text-ink-primary leading-snug">${settings.t('Shophouse space', 'Ruko disewakan')}</p>
+        <span class="text-[11px] text-[#94A3B8] shrink-0">${settings.t('Illustration', 'Ilustrasi')}</span>
+      </div>
+      <p class="text-[14px] font-bold text-signal-amber">Rp${RENT_SAMPLE.monthlyRentIdr.toLocaleString('id-ID')}<span class="text-[11px] font-normal text-[#94A3B8]"> / ${settings.t('month', 'bulan')}</span></p>
+      <p class="text-[12px] text-[#CBD5E1]">${RENT_SAMPLE.sizeM2} m² · Astanaanyar</p>
+    </div>`
+  return root
+}
+
+async function showRentPin() {
+  if (!mapInstance) return
+  const { Marker, Popup } = await import('maplibre-gl')
+  const popup = new Popup({ offset: 44, anchor: 'bottom', closeButton: true, maxWidth: '240px', className: 'rent-popup' })
+    .setDOMContent(buildRentPopupContent())
+  const el = document.createElement('button')
+  el.type = 'button'
+  el.setAttribute('aria-label', settings.t('Show rent details', 'Tampilkan detail sewa'))
+  el.className = 'cursor-pointer drop-shadow-lg'
+  el.innerHTML = `<svg width="34" height="44" viewBox="0 0 34 44" aria-hidden="true">
+    <path d="M17 1C8.2 1 1 8.1 1 16.9 1 28.6 17 43 17 43s16-14.4 16-26.1C33 8.1 25.8 1 17 1Z" fill="#E5940A" stroke="#fff" stroke-width="2"/>
+    <circle cx="17" cy="17" r="6" fill="#fff"/></svg>`
+  rentMarker = new Marker({ element: el, anchor: 'bottom' })
+    .setLngLat(RENT_SAMPLE.lngLat)
+    .setPopup(popup)
+    .addTo(mapInstance)
+  el.addEventListener('click', (event) => {
+    // Open the popup without also selecting the hexagon underneath.
+    event.stopPropagation()
+    rentMarker?.togglePopup()
+  })
+  rentVisible.value = true
+  mapInstance.flyTo({
+    center: RENT_SAMPLE.lngLat,
+    zoom: Math.max(mapInstance.getZoom(), 15.1),
+    padding: getCameraPadding(),
+    duration: 720,
+    essential: true,
+  })
+}
+
+function removeRentPin() {
+  rentMarker?.getPopup()?.remove()
+  rentMarker?.remove()
+  rentMarker = null
+  rentVisible.value = false
+}
+
+function toggleRentSample() {
+  if (rentVisible.value) removeRentPin()
+  else showRentPin()
 }
 
 function openShortlistTab() {
@@ -2584,7 +2636,7 @@ onBeforeUnmount(() => {
   stopRouteAnimation()
   window.removeEventListener('keydown', handleKeydown)
   window.removeEventListener('click', handleDocumentClick)
-  if (rentNoticeTimer) clearTimeout(rentNoticeTimer)
+  removeRentPin()
   if (locationBannerTimer) clearTimeout(locationBannerTimer)
   if (locateGuardTimer) clearTimeout(locateGuardTimer)
   mapInstance?.remove()
@@ -3055,32 +3107,6 @@ const hoverTooltipStyle = computed(() => {
                   </span>
                   <Check v-if="activeLayerId === layerOpt.id" class="w-3.5 h-3.5 text-mint shrink-0 mt-1" />
                 </button>
-
-                <!-- Honest Disabled Phase 3 Preview Layer -->
-                <div class="pt-1.5 mt-1 border-t border-white/10">
-                  <button
-                    type="button"
-                    disabled
-                    class="w-full px-2.5 py-2 rounded-xl border border-dashed border-[#334155]/90 bg-white/[0.02] flex items-center justify-between gap-2 text-left cursor-not-allowed opacity-75"
-                  >
-                    <span class="flex items-center gap-2.5 min-w-0">
-                      <span class="w-7 h-7 rounded-lg bg-white/[0.04] border border-white/10 flex items-center justify-center text-[#64748B] shrink-0">
-                        <Tag class="w-3.5 h-3.5" />
-                      </span>
-                      <span class="min-w-0">
-                        <span class="block font-sans text-[12px] font-semibold text-[#94A3B8] leading-tight">
-                          Rent Overlay
-                        </span>
-                        <span class="block font-sans text-[10.5px] text-[#64748B] leading-snug">
-                          User rent quotes &amp; market room check
-                        </span>
-                      </span>
-                    </span>
-                    <span class="px-1.5 py-0.5 rounded-full bg-signal-amber/15 border border-signal-amber/40 font-mono text-[7.5px] font-bold text-signal-amber uppercase shrink-0">
-                      SOON
-                    </span>
-                  </button>
-                </div>
               </div>
             </Transition>
           </div>
@@ -3552,18 +3578,17 @@ const hoverTooltipStyle = computed(() => {
 
         <span class="w-6 h-px bg-white/10 my-0.5" aria-hidden="true" />
 
-        <!-- Disabled RENT Layer Stub (Honest Coming Soon) -->
+        <!-- RENT toggle: shows the single illustrative rental space -->
         <button
           type="button"
-          class="w-10 py-1.5 rounded-xl bg-white/[0.03] border border-dashed border-[#334155]/90 flex flex-col items-center justify-center gap-0.5 text-[#64748B] hover:border-[#64748B] transition-colors cursor-pointer"
-          :title="settings.t('Rent layer launches in Phase 3', 'Lapisan sewa hadir pada Fase 3')"
-          @click="triggerRentNotice"
+          class="w-10 py-1.5 rounded-xl border border-dashed flex flex-col items-center justify-center gap-0.5 transition-colors cursor-pointer"
+          :class="rentVisible ? 'bg-signal-amber/15 border-signal-amber text-signal-amber' : 'bg-white/[0.03] border-[#334155]/90 text-[#94A3B8] hover:border-[#64748B]'"
+          :title="settings.t('Show rent illustration', 'Tampilkan ilustrasi sewa')"
+          :aria-pressed="rentVisible"
+          @click="toggleRentSample"
         >
           <Tag class="w-3.5 h-3.5" />
           <span class="font-mono text-[7.5px] tracking-[0.1em] uppercase">{{ settings.t('RENT', 'SEWA') }}</span>
-          <span class="font-mono text-[6.5px] font-bold tracking-[0.06em] uppercase text-signal-amber">
-            {{ settings.t('SOON', 'SEGERA') }}
-          </span>
         </button>
       </div>
 
@@ -3639,28 +3664,6 @@ const hoverTooltipStyle = computed(() => {
               Sends your IP address to get.geojs.io / ipapi.co to estimate your city-level location.
             </span>
           </div>
-        </div>
-      </Transition>
-
-      <!-- Subtle Toast when clicking Rent Coming Soon -->
-      <Transition
-        enter-active-class="transition duration-200 ease-signal"
-        enter-from-class="opacity-0 -translate-x-2"
-        enter-to-class="opacity-100 translate-x-0"
-        leave-active-class="transition duration-150 ease-signal"
-        leave-from-class="opacity-100 translate-x-0"
-        leave-to-class="opacity-0 -translate-x-2"
-      >
-        <div
-          v-if="rentNotice"
-          class="absolute left-14 top-[256px] w-56 rounded-xl bg-[#121822]/95 backdrop-blur-md border border-signal-amber/40 p-3 shadow-2xl"
-        >
-          <p class="font-mono text-[9px] font-bold uppercase tracking-[0.12em] text-signal-amber">
-            {{ settings.t('RENT LAYER · COMING SOON', 'LAPISAN SEWA · SEGERA HADIR') }}
-          </p>
-          <p class="mt-1 font-sans text-[11.5px] leading-snug text-ink-secondary">
-            {{ settings.t('Private lease-quote overlay launches in Phase 3 without scraping restricted listings.', 'Lapisan perbandingan sewa pribadi hadir pada Fase 3 tanpa mengambil listing terbatas.') }}
-          </p>
         </div>
       </Transition>
     </div>
