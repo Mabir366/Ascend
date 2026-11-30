@@ -1,10 +1,144 @@
 # Ascend
 
-A map that shows, for every ~0.1 km² hexagon in Bandung and the Telkom University area, how many
-coffee shops are there compared with how many local demand usually supports. Built for STACK 2026
-(GDGoC ITB), Case 2, by team Rosun Gank.
+**An AI web map of demand and competition to help new food businesses in Bandung avoid
+overcrowded locations.** Built by team Rosun Gank (Telkom University) for STACK 2026 (GDGoC ITB),
+Case 2: Stronger Communities and Everyday Services.
 
-**Live demo:** https://ascend-rose-nine.vercel.app/ (no account or login needed; open **Open the map**).
+Ascend is a web map that shows first-time food business owners in Bandung where a new coffee shop
+still has room, so they can check before paying rent. It divides the city into small areas and, for
+each one, counts the coffee shops within about 500 m and estimates how many the local demand usually
+supports. An area is labelled **Opportunity**, **Crowded** or **Not enough demand** only when the gap
+is too big to be chance; everything else stays **Fair**.
+
+**Live demo:** https://ascend-rose-nine.vercel.app/ 
+
+| 1,976 | 2,426 | 49% | 160 |
+|---|---|---|---|
+| areas of about 0.1 km² across Kota Bandung and the Telkom University area (Dayeuhkolot and Bojongsoang) | coffee shops counted from open map data and compared with local demand | lower prediction error than a population-only baseline, tested on areas the model never saw | areas flagged: 18 with room for a new shop, 142 already crowded |
+
+## Who it is for
+
+People opening their first small food or drink business in Bandung, for example a student starting a
+coffee kiosk, who cannot pay a consultant to study locations. A busy street is not the same as room
+for one more shop. Before signing a lease they want to know whether an area already has too many
+similar shops, why, and which few places are worth a visit. Version 1 covers coffee shops.
+
+**Main user journey:** pick the business type → scan the labelled map → open an area card → save up
+to 10 areas → get a route to visit them.
+
+## Features
+
+- **Labelled hexagon map** of 1,976 areas, with district search. Low-confidence areas have a dashed
+  border.
+- **Area card:** coffee shops within about 500 m compared with what local demand usually supports,
+  and the top three reasons behind the estimate in plain words.
+- **Shortlist** of up to 10 areas, **route and travel time** to an area, optional **Locate me**.
+- **Rent pins** with price and size, so cost and competition can be judged together
+  (**demo data:** two illustrative spaces).
+- **About** panel that explains the method, data sources and limits.
+- English and Indonesian interface.
+
+What makes it different: supply is weighed against demand; labels appear only for clear gaps; every
+label has reasons; areas with weak data are marked.
+
+**Simulated or synthetic parts, clearly identified:**
+
+- The **rent pins** show two made-up spaces in one Opportunity area in Astanaanyar
+  (`web/utils/rentSample.ts`). They are not real listings, addresses or prices; the app marks them
+  "Illustration". They do not affect any label or model number.
+- `docs/sim_labels.py` uses synthetic hexagons to compare label rules. Its numbers are not Bandung data.
+- `pipeline/tools/make_sample_data.py` makes synthetic sample data for front-end work. The deployed map
+  uses the real pipeline output (`meta.json` has `is_sample: false`); if sample data is ever loaded,
+  the map shows a "sample data" badge.
+
+## How it works
+
+A Python pipeline turns open data into one labelled map file, and a light web app displays it. Data
+moves one way, from open sources to a single checked GeoJSON file (1.3 MB). The core flow needs no
+server of our own.
+
+### How a label is made
+
+1. **Split the city** into 1,976 H3 hexagons of about 0.1 km² each.
+2. **Count what is there.** Coffee shops from Overture and OpenStreetMap are cleaned, de-duplicated
+   and counted for each area plus its six neighbours (about 500 m).
+3. **Estimate what demand supports.** A LightGBM count model learns how many coffee shops Bandung
+   usually has for a mix of 19 signals (residents, campuses, schools, offices, transit, shops, hotels,
+   health). Food outlets are never inputs, and each estimate comes from a model trained without that
+   part of the city.
+4. **Test the gap.** A one-sided negative binomial test (alpha 0.05, minimum gap 1 shop) labels the
+   area only when the difference is bigger than chance.
+5. **Explain it.** SHAP picks the three factors that move the estimate most.
+
+**Why AI is needed:** a single ratio such as "shops per resident" misleads, because an area full of
+offices or student housing supports far more cafes than its resident count suggests. The model
+combines many demand signals at once; the statistical test keeps it from over-reacting to small
+numbers.
+
+### What the map shows (data v1, 25 Nov 2026)
+
+| Label | Kota Bandung | Telkom area | All |
+|---|---|---|---|
+| Opportunity | 18 | 0 | 18 |
+| Fair | 1,443 | 253 | 1,696 |
+| Crowded | 124 | 18 | 142 |
+| Not enough demand | 14 | 106 | 120 |
+| **Areas** | 1,599 | 377 | 1,976 |
+
+Example: in a Bandung Wetan area (`898c1479333ffff`), 65 coffee shops operate within about 500 m where
+demand typically supports about 22 (chance alone: p = 0.0004), so it is **Crowded**. In an Astanaanyar
+area (`898c14798c3ffff`) there are 6 where about 24 are usually supported (p = 0.011), so it is an
+**Opportunity**. A label is a reason to look closer, not a promise of sales.
+
+### Data checks inside the pipeline
+
+| Check | Rule | What it did to the data |
+|---|---|---|
+| Closed places | Drop records marked permanently or temporarily closed | Overture leaves status empty for 99.8% of places, so "unknown" is kept and checked by sample |
+| Source confidence | Keep Overture places with confidence 0.5 or higher | 45,332 of 80,052 places kept (57%) |
+| Exact categories | Count only coffee shop and cafe types; leave out internet cafes, roasteries, bubble tea, juice and ice cream | 56 internet cafes filed under "cafe" were kept out |
+| Duplicates | Merge records within 30 m with the same name, or within 10 m if the name is missing | 2,911 shops (2,432 Overture, 479 OSM); 2,426 inside the study area |
+| Thin data | Fewer than 3 mapped places within about 500 m | 68 areas (3.4%) drawn with a dashed border |
+| Export | Map file checked against JSON schemas before the app reads it | The app and pipeline cannot drift apart silently |
+
+## Test results
+
+Details: `docs/model_report.md` and `pipeline/data/SOURCES.md`.
+
+| Test | Result | Verdict |
+|---|---|---|
+| Model vs population-only baseline (spatial 5-fold cross-validation) | Mean Poisson deviance 1.444 vs 2.833 (49% lower); Spearman 0.615 vs 0.437; LightGBM is better in all five folds | Targets met |
+| Label rule on **synthetic** data (2,269 areas where supply equals demand) | A fixed threshold rule mislabelled 14.6% as Opportunity and 12.7% as Crowded; the neighbourhood test mislabelled 3.1% and 3.8% | Kept |
+| Over-dispersion | Real counts vary 2.8 times more than a Poisson model assumes, so the test is negative binomial (18 Opportunity and 142 Crowded, instead of 88 and 252) | Fixed |
+| Category check, 30 random records on Google Maps (`docs/sample_check_coffee.csv`) | 20% errors (6 of 30): five records that are not coffee shops (boba, Thai tea, two ice cream places, a restaurant) and one permanently closed shop | **Target of 15% not met** |
+| Explanations | SHAP values add up to each prediction (largest error 1.3 × 10⁻¹⁴); five random areas checked by hand read plausibly | Passed |
+
+Ascend has not yet been tested with users.
+
+## Known limitations
+
+1. The model learns where coffee shops usually are, not true demand. A gap means "different from the
+   city pattern", not proven unmet demand.
+2. Hotels and shops are the strongest signals (25% and 21% of gain), and they also reflect how
+   completely an area is mapped.
+3. The model expects 11% fewer shops than exist (2,148 vs 2,426), so Crowded is slightly more likely
+   than Opportunity.
+4. Some records are not coffee shops (20% error in the check above), so counts are somewhat too high.
+5. Open data misses informal stalls and new shops, and some closed places may still be counted.
+6. Edges are harder: per-fold Spearman runs from 0.41 to 0.69; the weak folds are low-density edges.
+7. Fair covers 85.8% of areas: the test says Fair when the data cannot tell. Only 18 areas are
+   Opportunity; they are candidates for a field check, not recommendations. Six of them have no mapped
+   shop where 4 to 8 are expected.
+8. WorldPop 2026 population is a modelled estimate.
+9. Ascend does not predict revenue, profit or survival, does not handle rent payments or contracts,
+   and gives no zoning or permit advice. Only Bandung and the Telkom University area are covered.
+
+## Privacy
+
+The shortlist stays in the browser. Location is used only after "Locate me", goes only to the routing
+and IP lookup services listed below, and is not stored.
+
+## Repository layout
 
 - `pipeline/`: Python data pipeline (open data → demand model → labels → GeoJSON)
 - `web/`: Nuxt 3 + MapLibre front end (reads the static files in `web/public/data/`)
@@ -87,59 +221,46 @@ Online services called by the web app at run time:
 | OpenFreeMap tiles, Esri World Imagery | basemap and optional satellite view | always / when satellite is selected |
 | OSRM public routers (`routing.openstreetmap.de`, `router.project-osrm.org`) | walking, cycling and driving route to a selected area | only when a route is requested; falls back to a straight-line estimate |
 | GeoJS, ipapi.co | approximate city-level location from the IP address | only after "Locate me" and only if device location fails; the map says so |
-| Google Fonts | Josefin Sans and Manrope | page load |
+| Google Fonts | Josefin Sans, Manrope, Space Mono, Unbounded | page load |
 
-Main libraries: Nuxt 3, Vue 3, MapLibre GL JS, three.js, Tailwind CSS, lucide-vue-next (web);
-LightGBM, SHAP, scikit-learn, statsmodels, SciPy, h3, GeoPandas, OSMnx, DuckDB, rasterio (pipeline,
-pinned in `requirements.txt`).
+### Libraries
 
-## Features
+Web app (installed versions; ranges in `web/package.json`):
 
-- **Hexagon map** of Bandung and the Telkom University area, showing where coffee shops are an
-  Opportunity, Fair, Crowded, or have not enough demand.
-- **Area card**: coffee shops counted against what local demand usually supports, a confidence note,
-  and the top factors behind the estimate.
-- **Shortlist** of areas, **routes** to a selected area, and optional **Locate me**.
-- **About** panel that explains the method, data sources and limits.
-- **Reproducible data pipeline**: demand model, label rule, SHAP explanations and schema-checked
-  export (see `docs/model_report.md`).
+| Library | Version |
+|---|---|
+| Nuxt | 3.21.11 |
+| Vue / Vue Router | 3.5.46 / 4.6.5 |
+| MapLibre GL JS | 5.24.1 |
+| three.js | 0.187.0 |
+| Tailwind CSS (via `@nuxtjs/tailwindcss`) | module 6.14.0 |
+| lucide-vue-next | 0.475.0 |
+| Development: TypeScript, vue-tsc, ESLint (`@nuxt/eslint`) | 5.9.3, 2.2.12, 9.39.5 (1.17.0) |
 
-**Simulated or synthetic parts, clearly identified:**
+Data pipeline (Python, pinned in `requirements.txt`):
+duckdb 2.0.1, geopandas 1.2.0, h3 4.5.1, jsonschema 4.26.0, lightgbm 4.7.0, matplotlib 3.11.2, numpy 2.5.5, osmnx 2.2.0, pandas 3.1.1, pyarrow 26.0.1, pyproj 3.8.0, PyYAML 6.0.4, RapidFuzz 3.14.6, rasterio 1.5.2, requests 2.34.2, ruff 0.17.6, scikit-learn 1.9.1, scipy 1.18.1, shap 0.54.1, shapely 2.2.0, statsmodels 0.15.0.
 
-- `docs/sim_labels.py` uses synthetic hexagons to compare label rules. Its numbers are not Bandung data.
-- `pipeline/tools/make_sample_data.py` makes synthetic sample data for front-end work. The deployed map
-  uses the real pipeline output (`meta.json` has `is_sample: false`); if sample data is ever loaded,
-  the map shows a "sample data" badge.
-
-## Known limitations
-
-1. The model learns the usual relation between demand proxies and coffee shops in Bandung. A gap means
-   "different from the city pattern", not proven unmet demand.
-2. Informal stalls and new shops are often missing from open data. Overture `operating_status` is almost
-   always empty, so some closed places may still be counted.
-3. A Google Maps check of 30 random records found 20% errors (target 15%): some boba, Thai tea and ice cream
-   places are tagged `cafe` and counted as coffee shops (13% if small drink cafes count as cafes).
-4. Hotel and shop counts also reflect how completely an area is mapped.
-5. WorldPop 2026 population is a modelled estimate.
-6. Labels are conservative: 18 opportunity cells out of 1,976. They are candidates for a field check,
-   not recommendations.
-7. Only the coffee-shop business type is available.
+Fonts (Google Fonts): Josefin Sans, Manrope, Space Mono, Unbounded.
 
 ## Team and contributions
 
+Rosun Gank, Telkom University, class of 2023. Azziz, Aprilianza and Bill study Informatics (B.Sc.);
+Nopri studies Information Systems (B.Sc.).
+
 | Member | Role | Contribution |
 |---|---|---|
-| Azziz Abdul Ghofur | Lead, business and pitch | Team lead; business direction, value for first-time shop owners and pitching |
-| Aprilianza Muhammad Yusup | Product and ML lead | Product direction and demand modelling across 1,976 mapped areas, turning neighbourhood counts into Opportunity, Fair and Crowded labels |
-| Bill Stephen Sembiring | Front end and UI/UX | Visual design system, interactive hexagon map and scroll storytelling |
-| Nopri Anita Libertiana Saragih | Data quality and research | Audits of open map sources, street coverage and local demand clues, so that sparse areas stay clearly flagged |
+| Azziz Abdul Ghofur | Team lead, data quality and research | Leads the team and the research: problem research, news and source checks, map coverage and local demand clues, so weak areas stay flagged; abstract and project proposal |
+| Aprilianza Muhammad Yusup | Product and ML lead | Product direction and demand modelling across 1,976 areas, turning neighbourhood counts into labels: data pipeline, demand model, label rule, SHAP explanations, model report |
+| Bill Stephen Sembiring | Front end and UI/UX | Visual design system, landing page and scroll storytelling, interactive hexagon map and area card |
+| Nopri Anita Libertiana Saragih | Business and pitch | Business direction: what Ascend is worth to first-time owners, the freemium plan and how it is pitched; category sample check of 30 records |
 
 ## AI assistance
 
 | Tool | Role |
 |---|---|
-| Claude Code (Anthropic) | Drafted parts of the data pipeline, model and label code, the model report and README, and front-end fixes; assisted the Google Maps category sample check |
-| Gemini (Google) | Drafted parts of the front-end code and interface text |
+| Claude Code (Anthropic) | Drafted parts of the data pipeline, model and label code, the model report and README, and front-end fixes; assisted the Google Maps category check |
+| Claude (Anthropic) | Helped with background research, product planning documents, the interview guide and drafting the project proposal |
+| Gemini (Google) | Drafted parts of the front-end code and interface text, and generated the landing page illustrations (diorama, hero background and animation frames); the rent pins reuse two of these illustrations |
 
-All AI-drafted work was reviewed, run and tested by the team, and the team can explain every part of it.
-Model and map numbers can be reproduced with the commands above.
+The team reviewed, ran and tested all AI-assisted work. Every model and map number can be reproduced
+with the commands above.
