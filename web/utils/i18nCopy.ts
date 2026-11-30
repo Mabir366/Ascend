@@ -546,7 +546,7 @@ export const HOME_COPY_ID = {
         initials: 'NS',
         name: 'Nopri Anita Libertiana Saragih',
         roleTag: 'BISNIS & PITCH',
-        affiliation: 'S1 Teknik Informatika · Angkatan 2023',
+        affiliation: 'S1 Sistem Informasi · Angkatan 2023',
         bio: 'Membentuk sisi bisnis: nilai Ascend bagi pemilik usaha pemula, rencana freemium, dan cara mempresentasikannya.',
         theme: 'rose' as const,
         iconSet: 'business' as const,

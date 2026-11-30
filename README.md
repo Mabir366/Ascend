@@ -244,7 +244,8 @@ Fonts (Google Fonts): Josefin Sans, Manrope, Space Mono, Unbounded.
 
 ## Team and contributions
 
-Rosun Gank, Telkom University (all members: B.Sc. Informatics, class of 2023).
+Rosun Gank, Telkom University, class of 2023. Azziz, Aprilianza and Bill study Informatics (B.Sc.);
+Nopri studies Information Systems (B.Sc.).
 
 | Member | Role | Contribution |
 |---|---|---|

@@ -456,7 +456,7 @@ export const HOME_COPY = {
         initials: 'NS',
         name: 'Nopri Anita Libertiana Saragih',
         roleTag: 'BUSINESS & PITCH',
-        affiliation: 'B.Sc. Informatics · Class of 2023',
+        affiliation: 'B.Sc. Information Systems · Class of 2023',
         bio: 'Shapes the business side: what Ascend is worth to first-time shop owners, the freemium plan, and how it is pitched.',
         theme: 'rose' as const,
         iconSet: 'business' as const,
