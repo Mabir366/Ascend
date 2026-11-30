@@ -37,7 +37,8 @@ import {
 } from 'lucide-vue-next'
 import type { AreaFeature } from '~/types/areas'
 import { factorDirection } from '~/types/areas'
-import { downloadAreaBrief } from '~/utils/exportDownloads'
+
+import { RENT_SAMPLE } from '~/utils/rentSample'
 import { MAP_LABEL_COPY, formatDistanceKm, formatExpectedCount } from '~/utils/mapPatterns'
 import {
   formatRouteDistance,
@@ -1780,44 +1781,40 @@ const whatAscendDoesNotDo = computed(() => [
         </p>
       </div>
 
-      <!-- PHASE 3 COMING SOON: RENT QUOTE -->
-      <div class="rounded-xl bg-white/[0.02] border border-dashed border-[#334155]/90 p-4 space-y-3 pb-4">
-        <div class="flex items-center justify-between gap-2">
-          <span class="inline-flex items-center gap-1.5 font-mono text-[9.5px] uppercase tracking-[0.12em] text-[#94A3B8]">
-            <Tag class="w-3.5 h-3.5 text-[#64748B]" />
-            <span>{{ settings.t('RENT', 'SEWA') }}</span>
-          </span>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <span class="px-1.5 py-0.5 rounded bg-white/[0.05] border border-white/10 font-mono text-[8px] text-[#94A3B8]">
-              P3
-            </span>
-            <span class="px-2 py-0.5 rounded-full bg-signal-amber/10 border border-signal-amber/45 font-mono text-[8px] font-bold uppercase tracking-[0.08em] text-signal-amber">
-              {{ settings.t('COMING SOON', 'SEGERA HADIR') }}
-            </span>
-          </div>
-        </div>
+      <!-- RENT: one illustrative space (invented, see utils/rentSample.ts) -->
+      <div class="rounded-xl bg-white/[0.02] border border-white/10 p-4 space-y-3 pb-4">
+        <span class="inline-flex items-center gap-1.5 font-mono text-[9.5px] uppercase tracking-[0.12em] text-[#94A3B8]">
+          <Tag class="w-3.5 h-3.5 text-[#64748B]" />
+          <span>{{ settings.t('RENT', 'SEWA') }}</span>
+        </span>
 
-        <p class="font-sans text-[12.5px] text-[#CBD5E1] leading-snug">
-          {{ settings.t('Add your own rent quote to weigh it against this area.', 'Tambahkan penawaran sewamu untuk ditimbang terhadap kondisi area ini.') }}
-        </p>
-
-        <!-- Disabled Wireframe Input Previews -->
-        <div class="space-y-2">
-          <div class="h-9 px-3.5 rounded-full bg-[#0A0E14]/90 border border-white/10 flex items-center text-[12px] text-[#64748B] select-none">
-            {{ settings.t('Monthly rent (Rp)', 'Sewa bulanan (Rp)') }}
+        <template v-if="feature.properties.h3 === RENT_SAMPLE.h3">
+          <div v-for="space in RENT_SAMPLE.spaces" :key="space.id" class="space-y-2">
+            <div class="flex items-baseline justify-between gap-2">
+              <p class="font-sans text-[13px] font-semibold text-ink-primary leading-snug">
+                {{ settings.t(space.title[0], space.title[1]) }}
+              </p>
+              <span class="font-sans text-[11px] text-[#94A3B8] shrink-0">
+                {{ settings.t('Illustration', 'Ilustrasi') }}
+              </span>
+            </div>
+            <dl class="grid grid-cols-2 gap-2">
+              <div class="rent-stat rounded-lg bg-[#0A0E14]/90 border border-white/10 px-3 py-2">
+                <dt class="font-sans text-[11px] text-[#94A3B8]">{{ settings.t('Monthly rent', 'Sewa bulanan') }}</dt>
+                <dd class="font-sans text-[13px] font-bold text-ink-primary">Rp{{ space.monthlyRentIdr.toLocaleString('id-ID') }}</dd>
+              </div>
+              <div class="rent-stat rounded-lg bg-[#0A0E14]/90 border border-white/10 px-3 py-2">
+                <dt class="font-sans text-[11px] text-[#94A3B8]">{{ settings.t('Space size', 'Luas ruangan') }}</dt>
+                <dd class="font-sans text-[13px] font-bold text-ink-primary">{{ space.sizeM2 }} m²</dd>
+              </div>
+            </dl>
           </div>
-          <div class="h-9 px-3.5 rounded-full bg-[#0A0E14]/90 border border-white/10 flex items-center text-[12px] text-[#64748B] select-none">
-            {{ settings.t('Space size (m²)', 'Luas ruangan (m²)') }}
-          </div>
-          <div class="flex items-center gap-2 pt-0.5 text-[11.5px] text-[#64748B] select-none">
-            <span class="w-3.5 h-3.5 rounded border border-[#475569] bg-white/[0.02] shrink-0" aria-hidden="true" />
-            <span>{{ settings.t('Share this quote anonymously to help other users', 'Bagikan penawaran ini secara anonim untuk membantu pengguna lain') }}</span>
-          </div>
-        </div>
-
-        <p class="font-sans text-[11px] text-[#64748B]">
-          {{ settings.t('Saved only in this browser. Rent comparison launches in Phase 3.', 'Disimpan hanya di browser ini. Perbandingan sewa hadir pada Fase 3.') }}
-        </p>
+        </template>
+        <template v-else>
+          <p class="font-sans text-[12.5px] text-[#CBD5E1] leading-snug">
+            {{ settings.t('No rental data for this area yet.', 'Belum ada data sewa untuk area ini.') }}
+          </p>
+        </template>
       </div>
     </div>
 

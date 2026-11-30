@@ -3353,3 +3353,53 @@ html.ascend-calm-motion .hiw-node-ring {
 .map-theme-light .map-style-light-road {
   background-color: #FFFFFF !important;
 }
+
+/* Rent pin popup on the map */
+.rent-popup { z-index: 15; }
+.rent-popup .maplibregl-popup-content {
+  width: 240px;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #121822;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+}
+.rent-popup .maplibregl-popup-tip { border-top-color: #121822; }
+.rent-popup .maplibregl-popup-close-button {
+  top: 6px;
+  right: 6px;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  line-height: 1;
+}
+
+/* Rent popup and rent card in the map light theme */
+.map-theme-light .rent-popup .maplibregl-popup-content {
+  background: #FFFFFF;
+  border-color: rgba(15, 23, 42, 0.12);
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.18);
+}
+.map-theme-light .rent-popup .maplibregl-popup-tip { border-top-color: #FFFFFF; }
+.map-theme-light .rent-popup .maplibregl-popup-close-button {
+  background: rgba(15, 23, 42, 0.08);
+  color: #0F172A;
+}
+.map-theme-light .rent-popup .rent-popup-image {
+  background: #EEF2F6 !important;
+  border-bottom-color: rgba(15, 23, 42, 0.1);
+}
+.map-theme-light .rent-popup p { color: #0F172A !important; }
+.map-theme-light .rent-popup p + p { color: #334155 !important; }
+.map-theme-light .rent-popup p.text-signal-amber,
+.map-theme-light .rent-popup p.text-signal-amber span { color: #B45309 !important; }
+.map-theme-light .rent-popup span { color: #475569 !important; }
+.map-theme-light .rent-stat {
+  background: #F1F5F9 !important;
+  border-color: rgba(15, 23, 42, 0.1) !important;
+}
+.map-theme-light .rent-stat dt { color: #475569 !important; }
+.map-theme-light .rent-stat dd { color: #0F172A !important; }
