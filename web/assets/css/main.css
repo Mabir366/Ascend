@@ -3111,6 +3111,7 @@ html.ascend-calm-motion .hiw-node-ring {
 
 /* Frosted Pearl-Alabaster Primary Surfaces (Header, Dock, Legend, Rail, Popovers, Cards) */
 .map-theme-light .bg-\[\#111620\]\/95,
+.map-theme-light .bg-\[\#101620\]\/96,
 .map-theme-light .bg-\[\#10151E\]\/95,
 .map-theme-light .bg-\[\#10151E\]\/90,
 .map-theme-light .bg-\[\#10151F\]\/95,
@@ -3179,6 +3180,7 @@ html.ascend-calm-motion .hiw-node-ring {
 /* Recessed Controls, Inputs, KPI Boxes, Tabs, and Secondary Cards */
 .map-theme-light .bg-\[\#0A0E14\]\/90,
 .map-theme-light .bg-\[\#0A0E14\],
+.map-theme-light .bg-\[\#0A0F16\],
 .map-theme-light .bg-\[\#0D131C\],
 .map-theme-light .bg-\[\#090D14\],
 .map-theme-light .bg-\[\#0B0F16\]\/90,
@@ -3186,6 +3188,7 @@ html.ascend-calm-motion .hiw-node-ring {
 .map-theme-light .bg-\[\#0B0F16\]\/80,
 .map-theme-light .bg-\[\#0B0F16\]\/60,
 .map-theme-light .bg-\[\#0C1119\],
+.map-theme-light .bg-\[\#0D131C\],
 .map-theme-light .bg-\[\#111722\]\/90,
 .map-theme-light .bg-\[\#111722\]\/80,
 .map-theme-light .bg-\[\#111722\],
@@ -3200,6 +3203,7 @@ html.ascend-calm-motion .hiw-node-ring {
 }
 
 .map-theme-light .bg-\[\#18212E\]\/95,
+.map-theme-light .bg-\[\#102721\]\/95,
 .map-theme-light .hover\:bg-\[\#192A2D\]:hover {
   background-color: #E6F8F1 !important;
 }
@@ -3350,6 +3354,69 @@ html.ascend-calm-motion .hiw-node-ring {
 }
 
 /* Preserve white dot / knob inside switches or map-style swatches */
-.map-theme-light .map-style-light-road {
+.map-theme-light .map-style-light-road,
+.map-theme-light .map-switch-knob {
   background-color: #FFFFFF !important;
+}
+
+/* Soft daylight shadows for mobile map navbar, bottom bar, legend pill, top handle tab, peek card, and bottom sheet */
+.map-theme-light .shadow-\[0_4px_14px_rgba\(0\,0\,0\,0\.26\)\] {
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.05) !important;
+}
+
+.map-theme-light .shadow-\[0_-6px_22px_rgba\(0\,0\,0\,0\.26\)\],
+.map-theme-light .shadow-\[0_-6px_20px_rgba\(0\,0\,0\,0\.22\)\] {
+  box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.08), 0 -1px 4px rgba(15, 23, 42, 0.04) !important;
+}
+
+.map-theme-light .shadow-\[0_-4px_12px_rgba\(0\,0\,0\,0\.18\)\] {
+  box-shadow: 0 -3px 8px rgba(15, 23, 42, 0.07) !important;
+}
+
+.map-theme-light .shadow-\[0_2px_10px_rgba\(0\,0\,0\,0\.2\)\],
+.map-theme-light .shadow-\[0_3px_12px_rgba\(0\,0\,0\,0\.2\)\] {
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08) !important;
+}
+
+/* Wide contrasting mobile sheet Up/Down toggle bar (distinct surface tone vs card body in Dark & Light Mode) */
+.mobile-sheet-toggle-bar {
+  background: linear-gradient(180deg, rgba(16, 48, 42, 0.96) 0%, rgba(12, 34, 32, 0.96) 100%);
+  border-color: rgba(16, 185, 129, 0.45);
+  color: #00E5A8;
+  box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.22);
+}
+
+.map-theme-light .mobile-sheet-toggle-bar {
+  background: linear-gradient(180deg, #D1FAE5 0%, #E6FAF2 100%) !important;
+  border-color: rgba(16, 185, 129, 0.45) !important;
+  color: #047857 !important;
+  box-shadow: 0 -3px 10px rgba(15, 23, 42, 0.07) !important;
+}
+
+/* Smooth gentle horizontal marquee glide for narrow mobile Search placeholder */
+@keyframes mobile-search-placeholder-glide {
+  0%, 24% {
+    transform: translateX(0%);
+  }
+  58%, 74% {
+    transform: translateX(-28%);
+  }
+  100% {
+    transform: translateX(0%);
+  }
+}
+
+.mobile-search-glide {
+  will-change: transform;
+  animation: mobile-search-placeholder-glide 7.5s ease-in-out infinite;
+}
+
+html.ascend-calm-motion .mobile-search-glide {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-search-glide {
+    animation: none !important;
+  }
 }
