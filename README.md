@@ -10,7 +10,7 @@ each one, counts the coffee shops within about 500 m and estimates how many the 
 supports. An area is labelled **Opportunity**, **Crowded** or **Not enough demand** only when the gap
 is too big to be chance; everything else stays **Fair**.
 
-**Live demo:** https://ascend-rose-nine.vercel.app/ (no account or login needed; open **Open the map**).
+**Live demo:** https://ascend-rose-nine.vercel.app/ 
 
 | 1,976 | 2,426 | 49% | 160 |
 |---|---|---|---|
